@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jam Helper</string>
+    <string name="share_label">Jam Helper</string>
+    <string name="service_label">Jam Helper – one-tap Spotify Jam</string>
+    <string name="service_description">Lets the Jam Station dashboard start a Spotify Jam with one tap. When you tap \"Start Jam\", this service opens Spotify and taps Erstellen → Jam → Link teilen → Link kopieren for you, then hands the invite link to the dashboard. It only acts when you start it, has no internet access, and sends nothing anywhere.</string>
+</resources>

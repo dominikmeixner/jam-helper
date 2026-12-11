@@ -1,0 +1,20 @@
+{
+  "_readme": "All Spotify/Android UI labels Jam Helper looks for. If Spotify renames a button, change it here (or paste an edited copy into Jam Helper -> Edit labels, no rebuild needed). Matching is case-insensitive on a node's text OR content description. Plain strings must match the whole label. Prefix 're:' for a regular expression (searched anywhere in the label).",
+  "version": 1,
+  "spotifyPackage": "com.spotify.music",
+  "labels": {
+    "jamActive": ["re:^Jam von .+", "re:^.+['’]s Jam$", "re:^Jam by .+"],
+    "create": ["Erstellen", "Create"],
+    "jamMenuItem": ["Jam"],
+    "invite": ["Freund*innen einladen", "Einladen", "Invite friends", "Invite"],
+    "shareLink": ["Link teilen", "Share link"],
+    "copyLink": ["Link kopieren", "Copy link"],
+    "more": ["Mehr", "More"],
+    "shareTarget": ["Jam Station", "Jam Helper"]
+  },
+  "timeouts": {
+    "launchMs": 8000,
+    "stepMs": 6000,
+    "pollMs": 250
+  }
+}

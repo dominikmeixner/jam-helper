@@ -9,11 +9,11 @@ import org.junit.Before
 import org.junit.Test
 
 class VolumeApiTest {
-    class FakeVolume(override val maxIndex: Int = 15, var idx: Int = 6, var muted: Boolean = false) : VolumeControl {
+    class FakeVolume(override val maxIndex: Int = 15, var idx: Int = 6, var mute: Boolean = false) : VolumeControl {
         override fun index() = idx
         override fun setIndex(index: Int) { idx = index }
-        override fun isMuted() = muted
-        override fun setMuted(muted: Boolean) { this.muted = muted }
+        override fun isMuted() = mute
+        override fun setMuted(muted: Boolean) { mute = muted }
     }
 
     private var now = 0L
@@ -92,17 +92,17 @@ class VolumeApiTest {
     }
 
     @Test fun upUnmutes() {
-        vol.muted = true
+        vol.mute = true
         api.handle(req("POST", "/api/volume?action=up"), true)
-        assertFalse(vol.muted)
+        assertFalse(vol.mute)
         assertEquals(7, vol.idx)
     }
 
     @Test fun muteAndUnmute() {
         api.handle(req("POST", "/api/volume?action=mute"), true)
-        assertTrue(vol.muted)
+        assertTrue(vol.mute)
         api.handle(req("POST", "/api/volume?action=unmute"), true)
-        assertFalse(vol.muted)
+        assertFalse(vol.mute)
     }
 
     @Test fun volumeRaisedOnTabletAboveCapIsPulledBack() {

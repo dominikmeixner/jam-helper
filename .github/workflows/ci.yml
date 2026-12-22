@@ -28,7 +28,32 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Unit tests, lint, debug build
-        run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: gradle --no-daemon --continue :app:testDebugUnitTest :app:lintDebug :app:assembleDebug 2>&1 | tee gradle.log; exit "${PIPESTATUS[0]}"
+
+      - name: Report errors as annotations
+        if: failure()
+        run: |
+          # Kotlin compiler errors
+          grep -E '^e: ' gradle.log | head -30 | sed 's/^e: /::error::/' || true
+          # Failed unit tests
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          n = 0
+          for f in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              for tc in ET.parse(f).getroot().iter('testcase'):
+                  for fail in list(tc.findall('failure')) + list(tc.findall('error')):
+                      msg = (fail.get('message') or fail.text or '').replace('\n', ' ')[:300]
+                      print(f"::error::TEST {tc.get('classname')}.{tc.get('name')}: {msg}")
+                      n += 1
+          for f in glob.glob('app/build/reports/lint-results-*.xml'):
+              for issue in ET.parse(f).getroot().iter('issue'):
+                  if issue.get('severity') in ('Error', 'Fatal'):
+                      loc = issue.find('location')
+                      where = f"{loc.get('file')}:{loc.get('line')}" if loc is not None else ''
+                      print(f"::error::LINT {issue.get('id')} {where}: {issue.get('message')}")
+          PY
+          # Anything else Gradle complained about
+          grep -E 'FAILURE|What went wrong|> ' gradle.log | head -15 | sed 's/^/::error::GRADLE /' || true
 
       - name: Upload test + lint reports
         if: always()

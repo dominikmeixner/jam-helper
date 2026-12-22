@@ -46,7 +46,20 @@ Android blocks accessibility for apps installed from a file until you allow it o
    "Jam Helper is installed and ready ✓".
 3. From now on, tap **Start a Jam** on the dashboard.
 
-## 6. Recommended tablet settings
+## 6. Volume from your phone
+
+1. Open Jam Helper. Under **Volume remote (phone)** it shows the address and PIN, for example
+   `On · http://192.168.1.50:8765 · PIN 4821`.
+2. On your phone, connected to the same Wi-Fi, scan the **Volume** QR on the dashboard, or type that address.
+3. Enter the PIN. Then save the page to your home screen (Chrome: ⋮ → *Zum Startbildschirm hinzufügen*,
+   Add to Home screen).
+4. Optional: set **Max volume** in Jam Helper so nobody can go above it. You can also **Change PIN**.
+
+**Tip:** give the tablet a fixed address in your router (often called *DHCP-Reservierung* / DHCP
+reservation). Then the address and the phone's bookmark never change. Without it, Jam Helper updates the
+dashboard's QR by itself whenever the address changes, but saved bookmarks would break.
+
+## 7. Recommended tablet settings
 
 Settings app paths below are for Samsung One UI in German.
 
@@ -71,6 +84,8 @@ open Spotify.
 | The dashboard opens but no QR appears | Open Jam Helper and check the **Dashboard URL** is `https://spotijam.lovable.app`. |
 | A message says Jam Helper read your clipboard | Normal. That's how it picks up the copied Jam link. |
 | The switch in accessibility settings is greyed out | Do step 3. |
+| Phone says "Tablet not reachable" | The phone must be on the same Wi-Fi, not on mobile data or a guest network. Check the address in Jam Helper. |
+| Volume stops partway up when using headphones/AUX | Android's hearing-protection limit. Confirm the warning once on the tablet, or use USB/Bluetooth to the amp. |
 
 ## Signing key (for maintainers)
 

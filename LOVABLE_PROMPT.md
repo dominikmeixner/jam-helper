@@ -40,6 +40,15 @@ C. READABILITY FROM 3 METRES (tablet viewport is 1280x800 CSS px)
    time 20px, QR subtitle 22px. Remove the album line on the main screen.
 ```
 
+## D. Volume QR (for Jam Helper 1.1.0+)
+
+```
+Add a small "Volume" QR to the Jam card:
+- Settings: new field "Volume remote URL" (must start with http:// or https://), saved in localStorage.
+- Also accept it via URL param ?volume=<url>, save it, then remove the param with history.replaceState.
+- If set, show a 96px QR of that URL (white rounded tile) in the Jam card's bottom-left corner, labelled "Volume". It should also appear on the idle screen. Hide it when empty.
+```
+
 After Lovable applies it, check on the tablet:
 - Settings → **Test helper app** shows the "ready ✓" message once Jam Helper is set up.
 - **Start a Jam** opens Spotify, taps through, and comes back with the QR.

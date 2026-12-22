@@ -32,12 +32,29 @@ To see what Jam Helper sees on a screen, use *Capture a Spotify screen* or *Shar
 The labels were taken from a screen recording of Spotify on a Galaxy Tab in German (December 2026).
 
 **Privacy:**
-- Jam Helper has **no internet permission**.
-- It only acts after you press Start Jam.
+- Jam Helper makes **no outgoing connections**.
+- It only taps through Spotify after you press Start Jam.
 - Reports are only shared when you press *Share*.
+- Its only network use is the volume remote (below), which listens on your home Wi-Fi.
 
 Android shows a strong warning when you enable any accessibility service. That warning is generic and
 correct: such a service *can* read the screen.
+
+## Volume remote (since 1.1.0)
+
+Any phone on the same Wi-Fi can change the tablet's media volume. Open `http://<tablet-ip>:8765`, or scan
+the **Volume** QR on the dashboard, and enter the PIN shown in Jam Helper.
+
+- **What you get:** a slider, −/+ and Mute.
+- **Max volume:** a limit you set in Jam Helper (default 80%). The tablet's own volume buttons are pulled
+  back to it too.
+- **Security:**
+  - Only connections from the home network are answered.
+  - Requests must address the tablet by IP or `.local` name, which blocks DNS-rebinding.
+  - 5 wrong PINs lock the remote for a minute.
+- **Address changes:** when the tablet's address changes, Jam Helper opens the dashboard with
+  `?volume=<url>` so the QR stays correct.
+- **Plain http:** the page uses `http://` because it runs on the tablet inside your home network.
 
 ## Install / update
 
@@ -47,7 +64,7 @@ On the tablet, open https://github.com/dominikmeixner/jam-helper/releases/latest
 ## Development
 
 - Kotlin, minSdk 26, no third-party runtime dependencies.
-- Unit tests:
+- Unit tests (including [`VolumeApiTest`](app/src/test/java/at/meixner/jamhelper/VolumeApiTest.kt) for the volume remote):
   - [`JamFlowTest`](app/src/test/java/at/meixner/jamhelper/JamFlowTest.kt) runs the whole flow against a
     simulated Spotify built from the recorded screens.
   - [`LinkExtractorTest`](app/src/test/java/at/meixner/jamhelper/LinkExtractorTest.kt) covers link parsing

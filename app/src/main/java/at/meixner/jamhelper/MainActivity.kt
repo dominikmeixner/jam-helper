@@ -22,6 +22,9 @@ import android.widget.Toast
 /** Onboarding + settings. Built in code to keep the app dependency-free. */
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var volumeStatus: TextView
+    private lateinit var volumeToggle: Button
+    private lateinit var capButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +70,35 @@ class MainActivity : Activity() {
             val s = JamAccessibilityService.instance
             if (s == null || !A11y.isEnabled(this)) toast("Turn on the service first (step 2).")
             else s.startFlow()
+        })
+
+        col.addView(section("Volume remote (phone)"))
+        col.addView(
+            text(
+                "Change the tablet's volume from any phone on your Wi-Fi: open the address below " +
+                    "(or scan the Volume QR on the dashboard) and enter the PIN.",
+                15f, alpha = 0.8f,
+            ),
+        )
+        volumeStatus = text("", 17f).also { it.setPadding(0, dp(8), 0, 0) }
+        col.addView(volumeStatus)
+        volumeToggle = button("") {
+            Prefs.setVolumeEnabled(this, !Prefs.volumeEnabled(this))
+            JamAccessibilityService.instance?.applyVolumeSettings()
+            volumeStatus.postDelayed({ refreshVolume() }, 300)
+        }
+        col.addView(volumeToggle)
+        col.addView(button("Change PIN") { changePin() })
+        capButton = button("") { chooseCap() }
+        col.addView(capButton)
+        col.addView(button("Send volume link to dashboard") {
+            val s = JamAccessibilityService.instance
+            when {
+                s == null -> toast("Turn on the service first (step 2).")
+                !s.isVolumeRunning -> toast("Turn the volume remote on first.")
+                s.volumeRemoteUrl() == null -> toast("The tablet isn't on Wi-Fi.")
+                else -> s.checkAddress(force = true)
+            }
         })
 
         col.addView(section("Dashboard"))
@@ -116,6 +148,52 @@ class MainActivity : Activity() {
         val on = A11y.isEnabled(this)
         status.text = if (on) "✓ Service is ON — Jam Helper is ready" else "✗ Service is OFF — follow steps 1 and 2"
         status.setTextColor(if (on) Color.rgb(30, 215, 96) else Color.rgb(255, 180, 80))
+        refreshVolume()
+    }
+
+    private fun refreshVolume() {
+        val enabled = Prefs.volumeEnabled(this)
+        val s = JamAccessibilityService.instance
+        volumeToggle.text = if (enabled) "Turn volume remote off" else "Turn volume remote on"
+        capButton.text = "Max volume: ${Prefs.volumeCap(this)}% (change)"
+        volumeStatus.text = when {
+            !enabled -> "Off"
+            s == null -> "Waiting for the service (step 2)"
+            !s.isVolumeRunning -> "Could not start; try turning it off and on"
+            else -> s.volumeRemoteUrl()?.let { "On · $it · PIN ${Prefs.volumePin(this)}" }
+                ?: "On, but the tablet isn't on Wi-Fi"
+        }
+    }
+
+    private fun changePin() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "4–8 digits"
+            minHeight = dp(56)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("New volume PIN")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val pin = input.text.toString().trim()
+                if (Regex("^[0-9]{4,8}$").matches(pin)) {
+                    Prefs.setVolumePin(this, pin); toast("PIN changed. Phones will ask for it again."); refreshVolume()
+                } else {
+                    toast("PIN must be 4–8 digits")
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseCap() {
+        val options = (10..100 step 10).toList()
+        AlertDialog.Builder(this)
+            .setTitle("Highest volume phones may set")
+            .setItems(options.map { "$it%" }.toTypedArray()) { _, i ->
+                Prefs.setVolumeCap(this, options[i]); refreshVolume()
+            }
+            .show()
     }
 
     private fun editLabels() {

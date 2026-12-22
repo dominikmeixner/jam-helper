@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: Jam Helper never talks to the network. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only used to serve the volume remote page to phones on the home Wi-Fi (port 8765).
+         Jam Helper makes no outgoing connections. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Needed on Android 11+ to launch Spotify by package name. -->
     <queries>

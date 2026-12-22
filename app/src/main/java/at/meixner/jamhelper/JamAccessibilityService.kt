@@ -15,6 +15,9 @@ import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
@@ -43,8 +46,12 @@ class JamAccessibilityService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val running = AtomicBoolean(false)
 
+    private var volumeServer: VolumeServer? = null
+    private var addressWatcher: ScheduledExecutorService? = null
+
     override fun onServiceConnected() {
         instance = this
+        applyVolumeSettings()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -55,12 +62,65 @@ class JamAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         instance = null
+        stopVolume()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         instance = null
+        stopVolume()
         super.onDestroy()
+    }
+
+    // ---- volume remote ------------------------------------------------------------------------
+
+    /** The address phones open, e.g. http://192.168.1.50:8765, or null without Wi-Fi. */
+    fun volumeRemoteUrl(): String? = LanAddress.current()?.let { "http://$it:${VolumeServer.PORT}" }
+
+    val isVolumeRunning: Boolean get() = volumeServer?.isRunning == true
+
+    /** Starts or stops the phone volume remote to match the setting. Safe to call repeatedly. */
+    @Synchronized
+    fun applyVolumeSettings() {
+        if (!Prefs.volumeEnabled(this)) {
+            stopVolume()
+            return
+        }
+        if (volumeServer?.isRunning != true) {
+            val app = applicationContext
+            val api = VolumeApi(AndroidVolume(app), pin = { Prefs.volumePin(app) }, capPercent = { Prefs.volumeCap(app) })
+            volumeServer = VolumeServer(VolumeServer.PORT, api).also {
+                if (!it.start()) toast("Jam Helper: volume remote could not start (port ${VolumeServer.PORT} busy)")
+            }
+        }
+        if (addressWatcher == null) {
+            addressWatcher = Executors.newSingleThreadScheduledExecutor().also {
+                it.scheduleWithFixedDelay({ checkAddress(force = false) }, 5, 60, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    /** When the tablet's address changes, tell the dashboard so its Volume QR stays correct. */
+    fun checkAddress(force: Boolean) {
+        val url = volumeRemoteUrl() ?: return
+        if (!isVolumeRunning || running.get()) return
+        if (!force && url == Prefs.lastVolumeUrl(this)) return
+        Prefs.setLastVolumeUrl(this, url)
+        main.post {
+            try {
+                Dashboard.sendVolumeUrl(this, url)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not open dashboard", e)
+            }
+        }
+    }
+
+    @Synchronized
+    private fun stopVolume() {
+        addressWatcher?.shutdownNow()
+        addressWatcher = null
+        volumeServer?.stop()
+        volumeServer = null
     }
 
     /** Starts the Jam flow on a worker thread. Returns false if one is already running. */

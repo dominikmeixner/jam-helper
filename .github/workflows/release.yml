@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version name, e.g. 1.0.1"
+        description: "Version number only, e.g. 1.1.0 (no spaces, no words)"
         required: true
 
 permissions:
@@ -44,6 +44,12 @@ jobs:
             V="${{ github.event.inputs.version }}"
           else
             V="${GITHUB_REF_NAME#v}"
+          fi
+          V="$(echo "$V" | tr -d '[:space:]')"
+          V="${V#v}"
+          if ! echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must look like 1.1.0 (numbers and dots only). You entered: '${{ github.event.inputs.version }}'"
+            exit 1
           fi
           echo "name=$V" >> "$GITHUB_OUTPUT"
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
